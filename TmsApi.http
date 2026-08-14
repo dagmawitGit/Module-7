@@ -1,0 +1,8 @@
+### Test without header
+GET http://localhost:5168/api/error/
+
+###
+
+### Test with header
+POST http://localhost:5168/api/test/translation-fail 
+X-Training-User: Dagmawit
