@@ -7,6 +7,16 @@ using TmsApi.Application.Interfaces;
 using TmsApi.Infrastructure.Services;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AngularClient", policy =>
+    {
+        policy
+            .WithOrigins("http://localhost:4200")
+            .AllowAnyHeader()
+            .AllowAnyMethod();
+    });
+});
 builder.Services.AddOpenApi();
 builder.Services
     .AddAuthentication("Training")
@@ -50,6 +60,7 @@ builder.Services
     .ValidateOnStart();
 
 var app = builder.Build();
+app.UseCors("AngularClient");
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseMiddleware<RequestLoggingMiddleware>();

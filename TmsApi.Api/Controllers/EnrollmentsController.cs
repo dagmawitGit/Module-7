@@ -58,6 +58,20 @@ public class EnrollmentsController(
         {
             return NotFound();
         }
+        var alreadyEnrolled = await enrollmentService.ExistsAsync(
+    courseId,
+    request.StudentId,
+    ct);
+
+if (alreadyEnrolled)
+{
+    return Conflict(new ProblemDetails
+    {
+        Title = "Already enrolled",
+        Detail = "This student is already enrolled in this course.",
+        Status = StatusCodes.Status409Conflict
+    });
+}
 
         if (course.EnrollmentCount >= course.MaxCapacity)
         {
