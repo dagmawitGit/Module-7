@@ -1,3 +1,5 @@
+using TmsApi.Api.Exceptions;
+using Asp.Versioning;
 using Microsoft.AspNetCore.Authentication;
 using Scalar.AspNetCore;
 using Microsoft.EntityFrameworkCore;
@@ -6,6 +8,9 @@ using TmsApi.Domain.Entities;
 using TmsApi.Application.Interfaces;
 using TmsApi.Infrastructure.Services;
 using Microsoft.AspNetCore.Antiforgery;
+using TmsApi.Middleware;
+using MediatR;
+using FluentValidation;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddCors(options =>
@@ -22,7 +27,17 @@ builder.Services.AddAntiforgery(options =>
 {
     options.HeaderName = "X-XSRF-TOKEN";
 });
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi("v1", options =>
+{
+    options.ShouldInclude = description =>
+        description.GroupName == "v1";
+});
+
+builder.Services.AddOpenApi("v2", options =>
+{
+    options.ShouldInclude = description =>
+        description.GroupName == "v2";
+});
 builder.Services
     .AddAuthentication("Training")
     .AddScheme<AuthenticationSchemeOptions, TrainingAuthHandler>("Training", null);
@@ -38,8 +53,40 @@ Console.WriteLine(
     builder.Configuration.GetConnectionString("TmsDatabase"));
 builder.Services.AddScoped<ICourseService, CourseService>();
 builder.Services.AddScoped<IEnrollmentService, EnrollmentService>();
+builder.Services.AddMediatR(cfg =>
+{
+    cfg.RegisterServicesFromAssembly(
+        typeof(TmsApi.Application.Enrollments.Commands.EnrollStudentCommand)
+            .Assembly);
+});
+
+builder.Services.AddValidatorsFromAssembly(
+    typeof(TmsApi.Application.Enrollments.Commands.EnrollStudentCommand)
+        .Assembly);
+
+// Logging must be registered before Validation
+builder.Services.AddTransient(
+    typeof(IPipelineBehavior<,>),
+    typeof(TmsApi.Application.Behaviors.LoggingBehavior<,>));
+
+builder.Services.AddTransient(
+    typeof(IPipelineBehavior<,>),
+    typeof(TmsApi.Application.Behaviors.ValidationBehavior<,>));
 
 builder.Services.AddControllers();
+builder.Services.AddApiVersioning(options =>
+{
+    options.DefaultApiVersion = new ApiVersion(1, 0);
+    options.AssumeDefaultVersionWhenUnspecified = true;
+    options.ReportApiVersions = true;
+    options.ApiVersionReader = new UrlSegmentApiVersionReader();
+})
+.AddApiExplorer(options =>
+{
+    options.GroupNameFormat = "'v'VVV";
+    options.SubstituteApiVersionInUrl = true;
+});
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails(options =>
 {
     options.CustomizeProblemDetails = context =>
@@ -51,6 +98,7 @@ builder.Services.AddProblemDetails(options =>
         }
     };
 });
+builder.Services.AddProblemDetails();
 
 builder.Host.UseDefaultServiceProvider(options =>
 {
@@ -81,14 +129,14 @@ builder.Services.AddCors(options =>
 });
 
 var app = builder.Build();
-
-app.UseExceptionHandler();
 app.UseStatusCodePages();
+app.UseExceptionHandler();
+
 app.UseMiddleware<RequestLoggingMiddleware>();
 
 app.UseRouting();
 app.UseCors("TmsClient");
-
+app.UseMiddleware<V1DeprecationMiddleware>();
 app.UseAuthentication();
 
 app.UseAuthorization();
@@ -135,7 +183,20 @@ app.MapGet("/api/error", () =>
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
-    app.MapScalarApiReference();
+
+    app.MapScalarApiReference(options =>
+    {
+        options
+            .WithTitle("TMS API Reference")
+            .WithTheme(ScalarTheme.DeepSpace)
+            .WithDefaultHttpClient(
+                ScalarTarget.CSharp,
+                ScalarClient.HttpClient);
+
+        options
+            .AddDocument("v1", "API Version 1.0")
+            .AddDocument("v2", "API Version 2.0");
+    });
 }
 
 using (var scope = app.Services.CreateScope())

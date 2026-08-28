@@ -47,7 +47,7 @@ namespace TmsApi.Infrastructure.Migrations
 
                     b.HasIndex("CourseId");
 
-                    b.ToTable("Assessments", (string)null);
+                    b.ToTable("Assessments");
                 });
 
             modelBuilder.Entity("TmsApi.Domain.Entities.Certificate", b =>
@@ -77,7 +77,7 @@ namespace TmsApi.Infrastructure.Migrations
 
                     b.HasIndex("StudentId");
 
-                    b.ToTable("Certificates", (string)null);
+                    b.ToTable("Certificates");
                 });
 
             modelBuilder.Entity("TmsApi.Domain.Entities.Course", b =>
@@ -106,7 +106,7 @@ namespace TmsApi.Infrastructure.Migrations
                     b.HasIndex("Code")
                         .IsUnique();
 
-                    b.ToTable("Courses", (string)null);
+                    b.ToTable("Courses");
                 });
 
             modelBuilder.Entity("TmsApi.Domain.Entities.Enrollment", b =>
@@ -127,8 +127,15 @@ namespace TmsApi.Infrastructure.Migrations
                         .HasPrecision(5, 2)
                         .HasColumnType("numeric(5,2)");
 
+                    b.Property<string>("IdempotencyKey")
+                        .HasColumnType("text");
+
                     b.Property<bool>("IsArchive")
                         .HasColumnType("boolean");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
 
                     b.Property<int>("StudentId")
                         .HasColumnType("integer");
@@ -137,9 +144,13 @@ namespace TmsApi.Infrastructure.Migrations
 
                     b.HasIndex("CourseId");
 
+                    b.HasIndex("IdempotencyKey")
+                        .IsUnique()
+                        .HasFilter("\"IdempotencyKey\" IS NOT NULL");
+
                     b.HasIndex("StudentId");
 
-                    b.ToTable("Enrollments", (string)null);
+                    b.ToTable("Enrollments");
                 });
 
             modelBuilder.Entity("TmsApi.Domain.Entities.Student", b =>
@@ -176,7 +187,7 @@ namespace TmsApi.Infrastructure.Migrations
                     b.HasIndex("RegistrationNumber")
                         .IsUnique();
 
-                    b.ToTable("Students", (string)null);
+                    b.ToTable("Students");
                 });
 
             modelBuilder.Entity("TmsApi.Domain.Entities.Assessment", b =>

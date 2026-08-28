@@ -1,0 +1,127 @@
+TMS API - Session 1 Evidence
+=============================
+
+Project:
+C:\Users\lord\Desktop\Module-6
+
+Build:
+dotnet test
+Result: Build succeeded with 1 warning(s)
+
+The warning was:
+NU1903 - Microsoft.OpenApi 2.0.0 has a known high severity vulnerability.
+
+No test project is currently included in the solution.
+The solution contains:
+- TmsApi.Api
+- TmsApi.Application
+- TmsApi.Domain
+- TmsApi.Infrastructure
+
+
+API VERSIONING TESTS
+====================
+
+1. V1 Courses
+Request:
+GET http://localhost:5168/api/v1/courses
+
+Result:
+HTTP 200 OK
+
+Verified:
+- api-supported-versions: 1.0, 2.0
+- Deprecation: true
+- Sunset: Thu, 31 Dec 2026 00:00:00 GMT
+- Link header points to V2
+
+
+2. V2 Courses
+Request:
+GET http://localhost:5168/api/v2/courses
+
+Result:
+HTTP 200 OK
+
+Verified:
+- api-supported-versions: 1.0, 2.0
+- V2 response uses the "data" response structure.
+
+
+ENROLLMENT TESTS
+================
+
+3. Invalid Course Code
+Request:
+POST http://localhost:5168/api/v2/enrollments
+
+Body:
+{"studentId":1,"courseCode":"invalid"}
+
+Result:
+HTTP 400 Bad Request
+
+Validation message:
+CourseCode must follow the format XXX-000, for example CSE-101.
+
+
+4. Course Not Found
+Result:
+HTTP 404 Not Found
+
+
+5. Successful Enrollment
+Request:
+POST http://localhost:5168/api/v2/enrollments
+
+Body:
+{"studentId":1,"courseCode":"CSE-201"}
+
+Result:
+HTTP 201 Created
+
+Response:
+{"enrollmentId":62,"studentId":1,"courseCode":"CSE-201"}
+
+
+6. Duplicate Enrollment
+Request:
+POST http://localhost:5168/api/v2/enrollments
+
+Body:
+{"studentId":1,"courseCode":"CSE-201"}
+
+Result:
+HTTP 409 Conflict
+
+Response:
+{
+  "type": "https://tms.local/errors/already_enrolled",
+  "title": "Enrollment rejected",
+  "status": 409,
+  "detail": "Student 1 is already enrolled in CSE-201."
+}
+
+
+7. Student Schedule
+Result:
+HTTP 200 OK
+
+Response contains:
+- studentId: 1
+- courses
+- courseName
+- schedule
+
+
+SUMMARY
+=======
+
+API build: PASS
+V1 API: PASS
+V2 API: PASS
+V1 deprecation headers: PASS
+Invalid course validation: PASS
+Successful enrollment: PASS
+Duplicate enrollment handling: PASS
+Student schedule: PASS
